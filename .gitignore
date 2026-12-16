@@ -1,0 +1,17 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/.next-dev/
+/out/
+
+# raw unoptimized 3D source (kept outside public/ for Cloudflare Pages 25 MiB asset limit)
+/raw-assets/
+
+# misc
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
