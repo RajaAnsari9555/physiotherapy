@@ -7,13 +7,14 @@ import "@fontsource/plus-jakarta-sans/800.css";
 import "@fontsource/syne/600.css";
 import "@fontsource/syne/700.css";
 import "@fontsource/syne/800.css";
+import "lenis/dist/lenis.css";
 import "./globals.css";
 import { MotionProvider } from "@/components/MotionProvider";
 
 export const metadata: Metadata = {
-  title: "MotionCare | Physiotherapy & Movement Rehabilitation",
+  title: "MotionCare | Robotic & Neuro Rehabilitation Centre",
   description:
-    "One-to-one physiotherapy in clinic, at home, and online at MotionCare. Assessment, tailored exercise plans, and structured recovery.",
+    "Robot-assisted gait, arm, hand, and balance therapy with one-to-one neuro-physiotherapy for stroke, spinal cord injury, Parkinson's, and more—in clinic, at home, and via tele-rehab.",
 };
 
 export default function RootLayout({

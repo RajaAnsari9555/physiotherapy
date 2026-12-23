@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { ArrowUp, X } from "lucide-react";
 import {
   AnimatePresence,
@@ -10,8 +10,9 @@ import {
   useTransform,
 } from "motion/react";
 import { CLINIC_INFO } from "@/data/clinic";
+import { useSmoothScroll } from "./SmoothScroll";
 
-const FOOTER_WORD = "Move freely.".split("");
+const FOOTER_WORD = "Move again.".split("");
 
 export function Footer({
   privacyOpen,
@@ -30,12 +31,21 @@ export function Footer({
     offset: ["start end", "end end"],
   });
 
-  const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: shouldReduceMotion ? "auto" : "smooth",
-    });
-  };
+  const { scrollTo, lock, unlock } = useSmoothScroll();
+  const scrollToTop = () => scrollTo("top");
+
+  useEffect(() => {
+    if (!privacyOpen) return;
+    lock();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClosePrivacy();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      unlock();
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [privacyOpen, lock, unlock, onClosePrivacy]);
 
   return (
     <>
@@ -98,7 +108,7 @@ export function Footer({
           <div
             ref={wordRef}
             aria-hidden="true"
-            className="display mt-8 flex justify-center overflow-hidden text-[13vw] leading-[0.86] font-extrabold tracking-[-0.045em] text-[#a8dccf] select-none md:text-[11vw]"
+            className="display mt-8 flex justify-center overflow-hidden pb-[0.14em] text-[11vw] leading-[0.86] font-extrabold tracking-[-0.045em] text-[#a8dccf] select-none md:text-[9.6vw] xl:text-[9vw]"
           >
             {FOOTER_WORD.map((char, idx) => {
               const start = idx * 0.035;
@@ -190,7 +200,7 @@ function FooterLetter({
   const y = useTransform(progress, range, ["100%", "0%"]);
 
   if (char === " ") {
-    return <span className="inline-block w-[0.22em]" />;
+    return <span className="inline-block w-[0.3em] shrink-0" />;
   }
 
   return reducedMotion ? (

@@ -18,7 +18,7 @@ export function FaqSection() {
       <div className="mx-auto grid max-w-[1400px] gap-12 md:grid-cols-[0.85fr_1.15fr]">
         <div className="md:sticky md:top-28 md:self-start">
           <span className="inline-block rounded-full border border-[#a8dccf] px-4 py-1.5 text-sm font-semibold text-[#a8dccf]">
-            (04) faqs
+            (07) faqs
           </span>
           <h2
             id="faqs-heading"
@@ -29,8 +29,8 @@ export function FaqSection() {
             <span className="text-[#a8dccf]">to know.</span>
           </h2>
           <p className="mt-8 max-w-xs text-base text-white/65">
-            Practical answers about first assessments, home visits, online
-            consultations, and clinic hours.
+            Practical answers about robotic therapy, safety, session plans,
+            and what to expect on your first visit.
           </p>
         </div>
 

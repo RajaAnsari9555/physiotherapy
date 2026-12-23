@@ -1,28 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Header } from "@/components/Header";
 import { HeroSection } from "@/components/HeroSection";
 import { ScrollingBands } from "@/components/ScrollingBands";
 import { AboutSection } from "@/components/AboutSection";
+import { NeuroSection } from "@/components/NeuroSection";
 import { ServicesSection } from "@/components/ServicesSection";
+import { ParallaxGallery } from "@/components/ParallaxGallery";
+import { TechnologySection } from "@/components/TechnologySection";
+import { ConditionsSection } from "@/components/ConditionsSection";
+import { ScrollMarquee } from "@/components/ScrollMarquee";
 import { TreatmentSection } from "@/components/TreatmentSection";
 import { FaqSection } from "@/components/FaqSection";
 import { ContactSection } from "@/components/ContactSection";
 import { Footer } from "@/components/Footer";
+import { CursorFollower, ScrollProgress } from "@/components/PageChrome";
+import { useSmoothScroll } from "@/components/SmoothScroll";
 import type { CareMode } from "@/data/clinic";
 
 export default function HomePage() {
-  const [selectedArea, setSelectedArea] = useState<string>("Neck");
+  const { scrollTo } = useSmoothScroll();
+  const [selectedArea, setSelectedArea] = useState<string>("Robotic gait training");
   const [selectedMode, setSelectedMode] = useState<CareMode | null>(null);
   const [privacyOpen, setPrivacyOpen] = useState(false);
 
-  const scrollToContact = () => {
-    const el = document.getElementById("contact");
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  };
+  const scrollToContact = useCallback(() => scrollTo("contact"), [scrollTo]);
+  const openPrivacy = useCallback(() => setPrivacyOpen(true), []);
+  const closePrivacy = useCallback(() => setPrivacyOpen(false), []);
 
   const handleBookArea = (area: string) => {
     setSelectedArea(area);
@@ -37,25 +42,32 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-[#f7f5f0]">
+      <ScrollProgress />
       <Header />
       <main>
-        <HeroSection onBookArea={handleBookArea} />
+        <HeroSection onBook={scrollToContact} onScrollNext={() => scrollTo("about")} />
         <ScrollingBands />
         <AboutSection />
+        <NeuroSection />
         <ServicesSection onBookService={handleBookService} />
+        <ParallaxGallery />
+        <TechnologySection />
+        <ScrollMarquee />
+        <ConditionsSection onBookCondition={handleBookArea} />
         <TreatmentSection />
         <FaqSection />
         <ContactSection
           selectedArea={selectedArea}
           selectedMode={selectedMode}
-          onOpenPrivacy={() => setPrivacyOpen(true)}
+          onOpenPrivacy={openPrivacy}
         />
       </main>
       <Footer
         privacyOpen={privacyOpen}
-        onOpenPrivacy={() => setPrivacyOpen(true)}
-        onClosePrivacy={() => setPrivacyOpen(false)}
+        onOpenPrivacy={openPrivacy}
+        onClosePrivacy={closePrivacy}
       />
+      <CursorFollower />
       <div className="grain" aria-hidden="true" />
     </div>
   );

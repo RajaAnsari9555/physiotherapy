@@ -4,11 +4,28 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Menu, X, ArrowRight, MapPin, Clock, Phone } from "lucide-react";
 import { CLINIC_INFO } from "@/data/clinic";
+import { LogoMark } from "./Logo";
+import { useSmoothScroll } from "./SmoothScroll";
 
 const NAV_ITEMS = [
   { id: "about", label: "About" },
-  { id: "services", label: "Services" },
+  { id: "services", label: "Therapies" },
+  { id: "technology", label: "Technology" },
+  { id: "conditions", label: "Conditions" },
   { id: "faqs", label: "FAQs" },
+];
+
+/** Sections without their own nav item highlight their nearest parent. */
+const NAV_ALIAS: Record<string, string> = { neuro: "about" };
+const TRACKED_SECTIONS = [
+  "about",
+  "neuro",
+  "services",
+  "technology",
+  "conditions",
+  "treatment",
+  "faqs",
+  "contact",
 ];
 
 export function Header() {
@@ -16,9 +33,9 @@ export function Header() {
   const [showFloating, setShowFloating] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
   const shouldReduceMotion = useReducedMotion();
+  const { scrollTo, lock, unlock } = useSmoothScroll();
 
   useEffect(() => {
-    const sections = ["about", "services", "treatment", "faqs", "contact"];
     const onScroll = () => {
       const heroEl = document.getElementById("top");
       const heroHeight = heroEl ? heroEl.offsetHeight : window.innerHeight * 1.5;
@@ -26,10 +43,10 @@ export function Header() {
 
       const probe = window.scrollY + window.innerHeight * 0.42;
       let current = "";
-      for (const id of sections) {
+      for (const id of TRACKED_SECTIONS) {
         const el = document.getElementById(id);
-        if (el && el.offsetTop <= probe) {
-          current = id === "treatment" ? "services" : id;
+        if (el && el.getBoundingClientRect().top + window.scrollY <= probe) {
+          current = NAV_ALIAS[id] ?? id;
         }
       }
       setActiveSection(current);
@@ -45,30 +62,18 @@ export function Header() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMenuOpen(false);
     };
-    document.body.style.overflow = "hidden";
+    lock();
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = "";
+      unlock();
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [menuOpen]);
+  }, [menuOpen, lock, unlock]);
 
   const scrollToSection = (id: string) => {
     setMenuOpen(false);
-    if (id === "top") {
-      window.scrollTo({
-        top: 0,
-        behavior: shouldReduceMotion ? "auto" : "smooth",
-      });
-      return;
-    }
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({
-        behavior: shouldReduceMotion ? "auto" : "smooth",
-        block: "start",
-      });
-    }
+    // Let the menu's unlock run before scrolling
+    requestAnimationFrame(() => scrollTo(id));
   };
 
   return (
@@ -81,51 +86,45 @@ export function Header() {
             : "pointer-events-auto translate-y-0 opacity-100"
         }`}
       >
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between px-5 pt-3 sm:px-10 sm:pt-5">
+        {/* Row sits inside the hero's dark panel; the logo lives in the mint top notch */}
+        <div className="relative mx-3 mt-3 flex h-[64px] items-center justify-between px-4 sm:mx-4 sm:mt-4 md:h-[88px] md:px-8">
+          <nav aria-label="Primary navigation" className="hidden items-center gap-1 xl:flex">
+            {NAV_ITEMS.slice(0, 3).map((item) => (
+              <NavLink key={item.id} label={item.label} onClick={() => scrollToSection(item.id)} />
+            ))}
+          </nav>
+          <span className="xl:hidden" />
+
+          {/* Logo, centred in the notch */}
           <button
             type="button"
             onClick={() => scrollToSection("top")}
-            className="group flex min-h-[44px] items-center gap-2.5 rounded-full bg-[#a8dccf] py-1.5 pr-4 pl-1.5 text-[#0a0a0a] shadow-lg transition-transform hover:scale-[1.02]"
+            className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-[58%] items-center gap-2 text-[#0a0a0a] transition-transform hover:scale-[1.03] md:gap-2.5"
             aria-label={`${CLINIC_INFO.name} home`}
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white">
-              <img
-                src="/logo/Teal Wellness Spine Figure.png"
-                alt={`${CLINIC_INFO.name} logo`}
-                className="h-6 w-6 object-contain"
-              />
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white md:h-10 md:w-10">
+              <LogoMark className="h-5 w-5 md:h-7 md:w-7" />
             </span>
-            <span className="font-display text-sm font-extrabold tracking-tight">
-              {CLINIC_INFO.name}
+            <span className="flex flex-col items-start leading-none">
+              <span className="font-display text-[13px] font-extrabold tracking-tight md:text-lg">
+                {CLINIC_INFO.name}
+              </span>
+              <span className="mt-0.5 hidden text-[9px] font-bold tracking-[0.16em] uppercase opacity-70 md:block">
+                Robotic · Neuro Rehab
+              </span>
             </span>
           </button>
 
-          <nav aria-label="Primary navigation" className="hidden items-center gap-2 lg:flex">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => scrollToSection(item.id)}
-                className="group relative h-11 overflow-hidden rounded-full border border-white/15 bg-[#0a0a0a]/65 px-6 text-sm font-semibold text-[#f7f5f0] backdrop-blur-md transition-colors duration-500 hover:text-[#0a0a0a]"
-              >
-                <span className="absolute inset-0 translate-y-full rounded-full bg-[#a8dccf] transition-transform duration-500 ease-[var(--ease-soft)] group-hover:translate-y-0" />
-                <span className="relative block overflow-hidden">
-                  <span className="block transition-transform duration-500 ease-[var(--ease-soft)] group-hover:-translate-y-full">
-                    {item.label}
-                  </span>
-                  <span className="absolute inset-0 block translate-y-full transition-transform duration-500 ease-[var(--ease-soft)] group-hover:translate-y-0">
-                    {item.label}
-                  </span>
-                </span>
-              </button>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
+            <div className="hidden items-center gap-1 xl:flex">
+              {NAV_ITEMS.slice(3).map((item) => (
+                <NavLink key={item.id} label={item.label} onClick={() => scrollToSection(item.id)} />
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => scrollToSection("contact")}
-              className="group hidden min-h-[44px] items-center gap-2.5 overflow-hidden rounded-full bg-[#0f5c5a] pr-4 pl-5 text-sm font-bold text-[#f7f5f0] transition-colors duration-300 hover:bg-[#a8dccf] hover:text-[#0a0a0a] sm:inline-flex"
+              className="group ml-1 hidden min-h-[44px] items-center gap-2.5 overflow-hidden rounded-full bg-[#0f5c5a] pr-4 pl-5 text-sm font-bold text-[#f7f5f0] transition-colors duration-300 hover:bg-[#a8dccf] hover:text-[#0a0a0a] lg:inline-flex"
             >
               <span>Contact</span>
               <span className="relative block h-4 w-4 overflow-hidden">
@@ -146,7 +145,7 @@ export function Header() {
               aria-label="Open full-screen menu"
               aria-expanded={menuOpen}
               aria-controls="fullscreen-menu"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-[#a8dccf] px-3.5 text-[#0a0a0a] shadow-md transition-transform hover:scale-105"
+              className="ml-1 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#a8dccf] text-[#0a0a0a] transition-transform hover:scale-105"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -179,16 +178,12 @@ export function Header() {
             className="flex min-h-[44px] items-center gap-2 rounded-full bg-[#a8dccf] pr-3.5 pl-1.5 text-sm font-extrabold tracking-tight text-[#0a0a0a]"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white">
-              <img
-                src="/logo/Teal Wellness Spine Figure.png"
-                alt=""
-                className="h-6 w-6 object-contain"
-              />
+              <LogoMark className="h-6 w-6" />
             </span>
             <span className="display hidden sm:inline">{CLINIC_INFO.name}</span>
           </button>
 
-          <div className="hidden items-center sm:flex">
+          <div className="hidden items-center lg:flex">
             {NAV_ITEMS.map((item) => {
               const isActive = activeSection === item.id;
               return (
@@ -232,7 +227,7 @@ export function Header() {
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-label="Open full-screen menu"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white sm:hidden"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white lg:hidden"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -283,7 +278,7 @@ export function Header() {
               {[
                 { id: "top", label: "Home" },
                 ...NAV_ITEMS,
-                { id: "treatment", label: "Treatment" },
+                { id: "treatment", label: "Pathway" },
                 { id: "contact", label: "Contact" },
               ].map((link, index) => (
                 <li key={link.id} className="overflow-hidden">
@@ -297,9 +292,14 @@ export function Header() {
                       delay: shouldReduceMotion ? 0 : 0.12 + index * 0.055,
                       ease: [0.22, 1, 0.36, 1],
                     }}
-                    className="display block min-h-[56px] w-full text-left text-5xl font-extrabold tracking-tight transition-colors hover:text-[#0f5c5a] sm:text-7xl"
+                    className="group display flex min-h-[48px] w-full items-baseline gap-4 text-left text-4xl font-extrabold tracking-tight transition-colors hover:text-[#0f5c5a] sm:text-6xl"
                   >
-                    {link.label}
+                    <span className="font-mono text-xs font-bold tracking-normal opacity-50 sm:text-sm">
+                      0{index + 1}
+                    </span>
+                    <span className="inline-block transition-transform duration-500 ease-[var(--ease-soft)] group-hover:translate-x-3">
+                      {link.label}
+                    </span>
                   </motion.button>
                 </li>
               ))}
@@ -323,5 +323,26 @@ export function Header() {
         )}
       </AnimatePresence>
     </>
+  );
+}
+
+/** Plain text link with a mint pill that rolls up on hover. */
+function NavLink({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group relative h-11 overflow-hidden rounded-full px-4 text-sm font-semibold text-[#f7f5f0] transition-colors duration-500 hover:text-[#0a0a0a]"
+    >
+      <span className="absolute inset-0 translate-y-full rounded-full bg-[#a8dccf] transition-transform duration-500 ease-[var(--ease-soft)] group-hover:translate-y-0" />
+      <span className="relative block overflow-hidden">
+        <span className="block transition-transform duration-500 ease-[var(--ease-soft)] group-hover:-translate-y-full">
+          {label}
+        </span>
+        <span className="absolute inset-0 block translate-y-full transition-transform duration-500 ease-[var(--ease-soft)] group-hover:translate-y-0">
+          {label}
+        </span>
+      </span>
+    </button>
   );
 }

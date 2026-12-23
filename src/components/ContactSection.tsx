@@ -19,6 +19,7 @@ import {
   PAIN_AREA_OPTIONS,
   type CareMode,
 } from "@/data/clinic";
+import { RevealLines } from "./Reveal";
 
 const PREFERRED_TIMES = [
   "Morning",
@@ -42,7 +43,7 @@ export function ContactSection({
   const [preferredTime, setPreferredTime] = useState<string>(
     PREFERRED_TIMES[0]
   );
-  const [areaOfPain, setAreaOfPain] = useState<string>(selectedArea || "Neck");
+  const [areaOfPain, setAreaOfPain] = useState<string>(selectedArea || "Robotic gait training");
   const [careMode, setCareMode] = useState<CareMode>(selectedMode ?? "Clinic");
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +72,7 @@ export function ContactSection({
     }
     if (!consent) {
       setError(
-        "Please tick the consent box so we can respond to your physiotherapy enquiry."
+        "Please tick the consent box so we can respond to your rehabilitation enquiry."
       );
       return;
     }
@@ -81,7 +82,7 @@ export function ContactSection({
       `Name: ${name.trim()}`,
       `Phone: ${phone.trim()}`,
       `Preferred time: ${preferredTime}`,
-      `Area of pain: ${areaOfPain}`,
+      `Therapy / condition: ${areaOfPain}`,
       `Preferred mode: ${careMode}`,
     ].join("\n");
 
@@ -128,52 +129,25 @@ export function ContactSection({
             <div className="flex flex-col justify-between gap-8 lg:col-span-5">
               <div>
                 <span className="inline-block rounded-full border border-[#a8dccf] px-4 py-1.5 text-sm font-semibold text-[#a8dccf]">
-                  (05) contact
+                  (08) contact
                 </span>
 
                 <h2
                   id="contact-heading"
                   className="display mt-6 text-[14vw] leading-[0.94] font-extrabold sm:text-[9vw] lg:text-[5.5vw]"
                 >
-                  <span className="block overflow-hidden pb-[0.12em]">
-                    <motion.span
-                      initial={
-                        shouldReduceMotion
-                          ? false
-                          : { y: "110%", rotate: 4 }
-                      }
-                      whileInView={{ y: 0, rotate: 0 }}
-                      viewport={{ once: true, amount: 0.4 }}
-                      transition={{
-                        duration: 1.05,
-                        ease: [0.22, 1, 0.36, 1],
-                      }}
-                      className="block"
-                    >
-                      Let&apos;s get
-                    </motion.span>
-                  </span>
-                  <span className="block overflow-hidden pb-[0.14em]">
-                    <motion.span
-                      initial={
-                        shouldReduceMotion
-                          ? false
-                          : { y: "110%", rotate: 4 }
-                      }
-                      whileInView={{ y: 0, rotate: 0 }}
-                      viewport={{ once: true, amount: 0.4 }}
-                      transition={{
-                        duration: 1.05,
-                        delay: 0.1,
-                        ease: [0.22, 1, 0.36, 1],
-                      }}
-                      className="block"
-                    >
-                      <span className="inline-block rounded-full bg-[#a8dccf] px-[0.28em] pt-[0.04em] pb-[0.12em] leading-[0.9] text-[#0a0a0a]">
+                  <RevealLines
+                    lineClassName="pb-[0.14em]"
+                    lines={[
+                      "Let’s get",
+                      <span
+                        key="m"
+                        className="inline-block rounded-full bg-[#a8dccf] px-[0.28em] pt-[0.04em] pb-[0.12em] leading-[0.9] text-[#0a0a0a]"
+                      >
                         moving.
-                      </span>
-                    </motion.span>
-                  </span>
+                      </span>,
+                    ]}
+                  />
                 </h2>
 
                 <div className="mt-8 space-y-2 text-base font-semibold">
@@ -191,7 +165,7 @@ export function ContactSection({
                       e.preventDefault();
                       window.open(
                         `https://wa.me/?text=${encodeURIComponent(
-                          `Hello ${CLINIC_INFO.name}, I would like to enquire about a physiotherapy session.`
+                          `Hello ${CLINIC_INFO.name}, I would like to enquire about robotic / neuro rehabilitation.`
                         )}`,
                         "_blank",
                         "noopener,noreferrer"
@@ -309,7 +283,7 @@ export function ContactSection({
                       href={`mailto:${encodeURIComponent(
                         CLINIC_INFO.email
                       )}?subject=${encodeURIComponent(
-                        `Physiotherapy enquiry — ${areaOfPain}`
+                        `Rehabilitation enquiry — ${areaOfPain}`
                       )}&body=${encodeURIComponent(submittedSummary)}`}
                       className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-white/20 px-6 text-sm font-bold text-white hover:border-[#a8dccf]"
                     >
@@ -438,7 +412,7 @@ export function ContactSection({
                         htmlFor="contact-area"
                         className="block text-sm font-semibold text-white/75"
                       >
-                        Area of pain
+                        Therapy or condition
                       </label>
                       <select
                         id="contact-area"
@@ -465,7 +439,7 @@ export function ContactSection({
                     />
                     <span className="text-sm leading-relaxed text-white/80">
                       I consent to {CLINIC_INFO.name} contacting me regarding
-                      this physiotherapy enquiry. Read our{" "}
+                      this rehabilitation enquiry. Read our{" "}
                       <button
                         type="button"
                         onClick={onOpenPrivacy}

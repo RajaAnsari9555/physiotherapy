@@ -19,30 +19,33 @@ type StatementToken =
   | { type: "highlight"; text: string };
 
 const STATEMENT_TOKENS: StatementToken[] = [
-  "Movement",
+  "Recovery",
+  "after",
+  "stroke",
+  "or",
+  "spinal",
+  "injury",
   "should",
   "feel",
-  "steady,",
+  "hopeful,",
   { type: "pill-spine" },
-  "clear,",
+  "measurable,",
   "and",
-  "yours",
-  "again.",
-  "Every",
-  "session",
-  "at",
+  "yours.",
+  "At",
   CLINIC_INFO.name,
-  "pairs",
-  "unhurried",
-  "assessment",
+  "robotics",
+  "deliver",
+  "the",
+  "repetitions",
   { type: "pill-plus" },
-  "with",
-  "practical",
-  "exercise",
-  "plans",
-  "built",
-  "for",
-  { type: "highlight", text: "daily life." },
+  "while",
+  "neuro-physiotherapists",
+  "guide",
+  "every",
+  "step",
+  "toward",
+  { type: "highlight", text: "independence." },
 ];
 
 function RevealWord({
@@ -172,7 +175,7 @@ export function AboutSection() {
             id="about-heading"
             className="rounded-full border border-[#a8dccf] px-4 py-1.5 text-sm font-semibold text-[#a8dccf]"
           >
-            (01) about us
+            (01) about the centre
           </span>
 
           {/* Rotating Circular Clinic Stamp Badge */}
@@ -196,7 +199,7 @@ export function AboutSection() {
                 letterSpacing="2.4"
               >
                 <textPath href="#clinic-stamp-circle">
-                  ONE TO ONE • CLINIC • HOME •{" "}
+                  ROBOTICS • NEURO • REHAB •{" "}
                 </textPath>
               </text>
             </motion.svg>
@@ -352,7 +355,7 @@ export function AboutSection() {
             </p>
             <p className="mt-2 text-base font-semibold">{CLINIC_INFO.address}</p>
             <p className="mt-1 text-sm text-[#f7f5f0]/80">
-              Clinic, home visits & online sessions
+              Robotic clinic, home visits & tele-rehab
             </p>
           </div>
           <div className="md:pl-6">

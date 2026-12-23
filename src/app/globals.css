@@ -21,8 +21,12 @@
 }
 
 html {
-  scroll-behavior: smooth;
   background-color: #0a0a0a;
+}
+
+/* Native smooth anchors only when Lenis is not driving the scroll */
+html:not(.lenis-active) {
+  scroll-behavior: smooth;
 }
 
 section[id] {
@@ -30,7 +34,7 @@ section[id] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
+  html:not(.lenis-active) {
     scroll-behavior: auto;
   }
 }
@@ -148,6 +152,13 @@ body {
   .acc {
     transition: none;
   }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 *:focus-visible {

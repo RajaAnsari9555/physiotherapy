@@ -340,12 +340,12 @@ export function TreatmentSection() {
     <section
       id="treatment"
       aria-labelledby="treatment-heading"
-      className="relative bg-[#0a0a0a] px-4 pt-28 pb-20 text-[#f7f5f0] md:px-10 md:pt-40"
+      className="relative bg-[#0a0a0a] px-5 pt-28 pb-20 text-[#f7f5f0] md:px-12 md:pt-40"
     >
       <div className="mx-auto mb-14 flex max-w-[1400px] flex-col justify-between gap-6 md:mb-20 md:flex-row md:items-end">
         <div>
           <span className="rounded-full border border-[#a8dccf] px-4 py-1.5 text-sm font-semibold text-[#a8dccf]">
-            (03) treatment pathway
+            (06) recovery pathway
           </span>
           <h2
             id="treatment-heading"
@@ -353,12 +353,12 @@ export function TreatmentSection() {
           >
             Four steps.
             <br />
-            <span className="text-[#a8dccf]">Clear progress.</span>
+            <span className="text-[#a8dccf]">Measured progress.</span>
           </h2>
         </div>
         <p className="max-w-sm text-base text-[#f7f5f0]/70">
-          Every appointment follows a steady, transparent pathway—so you always
-          know what we are assessing, practising, and pacing next.
+          Every programme follows a transparent, data-backed pathway—so you
+          always know what we are measuring, training, and progressing next.
         </p>
       </div>
 

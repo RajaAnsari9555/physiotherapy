@@ -1,28 +1,16 @@
 "use client";
 
-import React, {
-  Component,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import React, { Component, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  AnimatePresence,
   motion,
   useReducedMotion,
   useScroll,
   useTransform,
+  type MotionValue,
 } from "motion/react";
-import {
-  ArrowDown,
-  ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  RotateCw,
-} from "lucide-react";
-import { CLINIC_INFO, HERO_HOTSPOTS, type BodyHotspot } from "@/data/clinic";
+import { ArrowDown, ArrowUpRight, RotateCw } from "lucide-react";
+import { CLINIC_INFO } from "@/data/clinic";
 
 const HeroBodyCanvas = dynamic(() => import("./HeroBodyCanvas"), {
   ssr: false,
@@ -51,61 +39,114 @@ class ModelErrorBoundary extends Component<
   }
 }
 
-const FALLBACK_PIN_COORDS: Record<string, { top: string; left: string }> = {
-  neck: { top: "22%", left: "50%" },
-  shoulder: { top: "29%", left: "61%" },
-  "lower-back": { top: "48%", left: "50%" },
-  knee: { top: "73%", left: "56%" },
-};
+const EASE = [0.22, 1, 0.36, 1] as const;
+const MINT = "#a8dccf";
+const BIG_WORD = "Rehab".split("");
+
+/* ------------------------------------------------------------------ */
+/* Frame notches — mint shapes that cut into the dark panel's edges.  */
+/* Fixed-size SVGs anchored to straight edges, so they stay crisp at  */
+/* any viewport size.                                                 */
+/* ------------------------------------------------------------------ */
+
+/** Top-centre notch that holds the logo. */
+function TopNotch({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 440 88" preserveAspectRatio="none" aria-hidden="true" className={className}>
+      <path
+        d="M0 0H440C404 0 392 8 374 36C354 70 340 88 300 88H140C100 88 86 70 66 36C48 8 36 0 0 0Z"
+        fill={MINT}
+      />
+    </svg>
+  );
+}
+
+/** Bottom-centre bump that holds the scroll button. */
+function BottomBump({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true" className={className}>
+      <path
+        d="M0 64C40 64 52 56 72 32C92 8 106 0 132 0H168C194 0 208 8 228 32C248 56 260 64 300 64Z"
+        fill={MINT}
+      />
+    </svg>
+  );
+}
+
+/** Soft wave notch on the left/right edges (mirror for the right side). */
+function SideWave({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 48 240" preserveAspectRatio="none" aria-hidden="true" className={className}>
+      <path
+        d="M0 0C0 44 6 58 26 82C42 102 48 110 48 120C48 130 42 138 26 158C6 182 0 196 0 240Z"
+        fill={MINT}
+      />
+    </svg>
+  );
+}
+
+/** One letter of the giant word; spreads outward as you scroll. */
+function BigLetter({
+  char,
+  index,
+  progress,
+  reducedMotion,
+}: {
+  char: string;
+  index: number;
+  progress: MotionValue<number>;
+  reducedMotion: boolean;
+}) {
+  const offset = index - (BIG_WORD.length - 1) / 2; // -2 … 2
+  const x = useTransform(progress, [0, 0.8], ["0vw", `${offset * 7}vw`]);
+  const y = useTransform(progress, [0, 0.8], ["0vh", `${-Math.abs(offset) * 3 - 4}vh`]);
+  const rotate = useTransform(progress, [0, 0.8], [0, offset * 4]);
+
+  return (
+    <motion.span
+      style={reducedMotion ? undefined : { x, y, rotate }}
+      className="inline-block overflow-hidden pb-[0.04em]"
+    >
+      <motion.span
+        initial={reducedMotion ? false : { y: "105%" }}
+        animate={{ y: 0 }}
+        transition={{ duration: 1.2, delay: 0.25 + index * 0.07, ease: EASE }}
+        className="inline-block"
+      >
+        {char}
+      </motion.span>
+    </motion.span>
+  );
+}
 
 export function HeroSection({
-  onBookArea,
+  onBook,
+  onScrollNext,
 }: {
-  onBookArea: (area: string) => void;
+  onBook: () => void;
+  onScrollNext: () => void;
 }) {
-  const shouldReduceMotion = useReducedMotion();
+  const reducedMotion = Boolean(useReducedMotion());
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [selectionTick, setSelectionTick] = useState(0);
-  const [heroVisible, setHeroVisible] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(true);
   const [modelReady, setModelReady] = useState(false);
   const [modelFailed, setModelFailed] = useState(false);
-
-  const activeHotspot = HERO_HOTSPOTS[activeIndex];
 
   const { scrollYProgress } = useScroll({
     target: wrapperRef,
     offset: ["start start", "end end"],
   });
 
-  const wordLeftX = useTransform(scrollYProgress, [0, 0.75], ["0vw", "-22vw"]);
-  const wordRightX = useTransform(scrollYProgress, [0, 0.75], ["0vw", "22vw"]);
-  const wordY = useTransform(scrollYProgress, [0, 0.75], ["0vh", "-10vh"]);
-  const wordOpacity = useTransform(scrollYProgress, [0.1, 0.55], [1, 0.14]);
-  const hudOpacity = useTransform(scrollYProgress, [0, 0.35], [1, 0]);
-  const hudY = useTransform(scrollYProgress, [0, 0.35], [0, 24]);
-  const endOpacity = useTransform(scrollYProgress, [0.55, 0.85], [0, 1]);
-  const endY = useTransform(scrollYProgress, [0.55, 0.85], [32, 0]);
-  const frameInset = useTransform(scrollYProgress, [0, 0.75], [14, 0]);
-  const frameRadius = useTransform(scrollYProgress, [0, 0.75], [30, 0]);
-  const orbitRotation = useTransform(scrollYProgress, [0, 1], [-18, 42]);
-  const orbitOpacity = useTransform(
-    scrollYProgress,
-    [0, 0.12, 0.78, 1],
-    [0.25, 0.8, 0.65, 0.15]
-  );
+  const wordOpacity = useTransform(scrollYProgress, [0.35, 0.8], [1, 0]);
+  const uiOpacity = useTransform(scrollYProgress, [0, 0.25], [1, 0]);
+  const uiY = useTransform(scrollYProgress, [0, 0.25], [0, 20]);
+  const glowScale = useTransform(scrollYProgress, [0, 1], [1, 1.35]);
 
   useEffect(() => {
     const el = wrapperRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setHeroVisible(true);
-      return;
-    }
+    if (!el || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
-      (entries) => {
-        const isVisible = entries.some((entry) => entry.isIntersecting);
-        setHeroVisible(isVisible);
-      },
+      (entries) => setHeroVisible(entries.some((entry) => entry.isIntersecting)),
       { rootMargin: "120px" }
     );
     observer.observe(el);
@@ -123,288 +164,155 @@ export function HeroSection({
     }
   }, []);
 
-  const selectHotspot = useCallback((hotspot: BodyHotspot) => {
-    const idx = HERO_HOTSPOTS.findIndex((h) => h.id === hotspot.id);
-    if (idx >= 0) {
-      setActiveIndex(idx);
-      setSelectionTick((t) => t + 1);
-    }
-  }, []);
-
-  const cycleHotspot = (delta: number) => {
-    const next =
-      (activeIndex + delta + HERO_HOTSPOTS.length) % HERO_HOTSPOTS.length;
-    setActiveIndex(next);
-    setSelectionTick((t) => t + 1);
-  };
-
   return (
     <section
       id="top"
       ref={wrapperRef}
-      aria-label="Hero and interactive 3D body guide"
-      className={`relative w-full bg-[#0a0a0a] ${
-        shouldReduceMotion ? "min-h-[100svh]" : "h-[190svh]"
-      }`}
+      aria-labelledby="hero-heading"
+      className={`relative w-full bg-[#a8dccf] ${reducedMotion ? "min-h-[100svh]" : "h-[180svh]"}`}
     >
+      <h1 id="hero-heading" className="sr-only">
+        {CLINIC_INFO.name} — {CLINIC_INFO.tagline}
+      </h1>
+
       <div
         className={`${
-          shouldReduceMotion ? "relative min-h-[100svh]" : "sticky top-0 h-[100svh]"
+          reducedMotion ? "relative min-h-[100svh]" : "sticky top-0 h-[100svh]"
         } w-full overflow-hidden bg-[#a8dccf]`}
       >
+        {/* Dark panel inside the mint frame */}
         <motion.div
-          style={
-            shouldReduceMotion
-              ? undefined
-              : {
-                  inset: frameInset,
-                  borderRadius: frameRadius,
-                }
-          }
-          className="absolute inset-3 overflow-hidden rounded-[26px] bg-[#0a0a0a] shadow-2xl sm:inset-4 sm:rounded-[32px]"
+          initial={reducedMotion ? false : { opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1.1, ease: EASE }}
+          className="absolute inset-3 overflow-hidden rounded-[28px] bg-[#0a0a0a] sm:inset-4 sm:rounded-[40px]"
         >
-          {/* Ambient floor glow */}
-          <div
+          {/* Notches */}
+          <TopNotch className="absolute top-0 left-1/2 z-30 h-[64px] w-[260px] -translate-x-1/2 md:h-[88px] md:w-[440px]" />
+          <BottomBump className="absolute bottom-0 left-1/2 z-30 h-[52px] w-[200px] -translate-x-1/2 md:h-[64px] md:w-[300px]" />
+          <SideWave className="absolute top-1/2 left-0 z-30 hidden h-[240px] w-[48px] -translate-y-1/2 md:block" />
+          <SideWave className="absolute top-1/2 right-0 z-30 hidden h-[240px] w-[48px] -translate-y-1/2 -scale-x-100 md:block" />
+
+          {/* Ambient glow under the model */}
+          <motion.div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(ellipse_48%_40%_at_50%_66%,rgba(168,220,207,0.16),transparent_100%)]"
+            style={reducedMotion ? undefined : { scale: glowScale }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-[radial-gradient(ellipse_45%_45%_at_50%_70%,rgba(168,220,207,0.14),transparent_100%)]"
           />
 
-          {/* Top Split Headline with safe header clearance */}
+          {/* Giant word behind the model */}
           <motion.div
-            style={
-              shouldReduceMotion ? undefined : { opacity: wordOpacity, y: wordY }
-            }
-            className="pointer-events-none absolute inset-x-0 top-[78px] z-0 flex flex-col items-center px-4 text-center sm:top-[80px]"
+            aria-hidden="true"
+            style={reducedMotion ? undefined : { opacity: wordOpacity }}
+            className="pointer-events-none absolute inset-x-0 top-[40%] z-0 flex -translate-y-1/2 justify-center md:top-1/2"
           >
-            <h1 className="display flex flex-wrap items-center justify-center gap-x-[0.22em] text-[10.5vw] leading-[0.9] font-extrabold tracking-tight text-[#a8dccf] sm:text-[7.2vw] lg:text-[5.8rem]">
-              <motion.span
-                style={shouldReduceMotion ? undefined : { x: wordLeftX }}
-                initial={shouldReduceMotion ? false : { y: "100%", opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
-                className="inline-block"
-              >
-                Move freely
-              </motion.span>
-              <motion.span
-                style={shouldReduceMotion ? undefined : { x: wordRightX }}
-                initial={shouldReduceMotion ? false : { y: "100%", opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{
-                  duration: 0.95,
-                  delay: shouldReduceMotion ? 0 : 0.1,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="inline-block text-[#f7f5f0]"
-              >
-                again.
-              </motion.span>
-            </h1>
+            <span className="display flex text-[20vw] leading-[0.8] font-extrabold tracking-[-0.06em] text-[#a8dccf] select-none md:text-[17vw] xl:text-[15.5vw]">
+              {BIG_WORD.map((c, i) => (
+                <BigLetter
+                  key={i}
+                  char={c}
+                  index={i}
+                  progress={scrollYProgress}
+                  reducedMotion={reducedMotion}
+                />
+              ))}
+            </span>
           </motion.div>
 
-          {/* Scroll-linked orbital guide behind the body */}
-          {!shouldReduceMotion && (
-            <motion.div
-              aria-hidden="true"
-              style={{ rotate: orbitRotation, opacity: orbitOpacity }}
-              className="pointer-events-none absolute inset-x-0 top-[126px] bottom-[200px] z-[5] grid place-items-center sm:top-[138px] sm:bottom-[210px] md:top-[128px] md:bottom-[64px] lg:top-[112px] lg:bottom-[48px]"
-            >
-              <div className="relative aspect-square h-[min(82vw,72svh)] rounded-full border border-[#a8dccf]/15">
-                <div className="absolute inset-[13%] rounded-full border border-dashed border-white/10" />
-                <span className="absolute top-[12%] left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[#a8dccf] shadow-[0_0_16px_rgba(168,220,207,0.8)]" />
-              </div>
-            </motion.div>
-          )}
-
-          {/* Interactive 3D Stage: reserve clear space for the fixed header and HUD */}
-          <div className="absolute inset-x-0 top-[126px] bottom-[200px] z-10 sm:top-[138px] sm:bottom-[210px] md:top-[128px] md:bottom-[64px] lg:top-[112px] lg:bottom-[48px]">
+          {/* 3D stage, in front of the word */}
+          <div className="absolute inset-x-0 top-[11%] bottom-[16%] z-10 md:top-[14%] md:bottom-[6%]">
             {modelFailed ? (
               <div className="absolute inset-0 flex items-center justify-center">
-              <img
-                src="/service/Teal Athletic Character Portrait.png"
-                alt="Human body physiotherapy reference pose"
-                className="h-full w-auto max-w-[82%] rounded-3xl object-contain opacity-90"
-              />
-                {HERO_HOTSPOTS.map((spot) => {
-                  const coords = FALLBACK_PIN_COORDS[spot.id];
-                  const isActive = spot.id === activeHotspot.id;
-                  return (
-                    <button
-                      key={spot.id}
-                      type="button"
-                      onClick={() => selectHotspot(spot)}
-                      style={{ top: coords.top, left: coords.left }}
-                      aria-label={`Inspect ${spot.area} treatment (${spot.counter})`}
-                      className={`absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 transition-transform ${
-                        isActive
-                          ? "scale-110 border-[#0a0a0a] bg-[#a8dccf] text-[#0a0a0a] shadow-lg"
-                          : "border-[#a8dccf] bg-[#0a0a0a]/90 text-[#a8dccf] shadow-md"
-                      }`}
-                    >
-                      <span className="h-2.5 w-2.5 rounded-full bg-current" />
-                    </button>
-                  );
-                })}
-              </div>
-            ) : !modelReady ? (
-              <div
-                role="status"
-                aria-live="polite"
-                className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center text-xs font-semibold tracking-[0.16em] text-white/55 uppercase"
-              >
-                <RotateCw
-                  aria-hidden="true"
-                  className={`h-7 w-7 text-[#a8dccf] ${shouldReduceMotion ? "" : "animate-spin"}`}
+                <img
+                  src="/images/gait-trainer-cutout.webp"
+                  alt="Patient walking in a robotic gait trainer guided by a therapist"
+                  className="h-full w-auto max-w-[86%] object-contain"
                 />
-                Loading 3D body
               </div>
-            ) : null}
-
-            {!modelFailed && (
-              <ModelErrorBoundary onError={() => setModelFailed(true)}>
-                <HeroBodyCanvas
-                  activeHotspot={activeHotspot}
-                  selectionTick={selectionTick}
-                  onSelectHotspot={selectHotspot}
-                  modelReady={modelReady}
-                  onReady={() => setModelReady(true)}
-                  isVisible={heroVisible}
-                  reducedMotion={Boolean(shouldReduceMotion)}
-                />
-              </ModelErrorBoundary>
+            ) : (
+              <>
+                {!modelReady && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-xs font-semibold tracking-[0.16em] text-white/60 uppercase"
+                  >
+                    <RotateCw
+                      aria-hidden="true"
+                      className={`h-7 w-7 text-[#a8dccf] ${reducedMotion ? "" : "animate-spin"}`}
+                    />
+                    Loading 3D scene
+                  </div>
+                )}
+                <ModelErrorBoundary onError={() => setModelFailed(true)}>
+                  <motion.div
+                    initial={false}
+                    animate={
+                      modelReady
+                        ? { opacity: 1, y: 0, scale: 1 }
+                        : { opacity: 0, y: 30, scale: 0.96 }
+                    }
+                    transition={{ duration: 1.2, delay: 0.2, ease: EASE }}
+                    className="h-full w-full"
+                  >
+                    <HeroBodyCanvas
+                      progress={scrollYProgress}
+                      onReady={() => setModelReady(true)}
+                      isVisible={heroVisible}
+                      reducedMotion={reducedMotion}
+                    />
+                  </motion.div>
+                </ModelErrorBoundary>
+              </>
             )}
           </div>
 
-            {/* Aligned Bottom HUD */}
-            {heroVisible && (
-              <motion.div
-                style={
-                  shouldReduceMotion ? undefined : { opacity: hudOpacity, y: hudY }
-                }
-                className="pointer-events-none absolute inset-x-4 bottom-4 z-20 mx-auto flex max-w-[1360px] flex-col gap-3 sm:inset-x-8 sm:bottom-6 lg:flex-row lg:items-end lg:justify-between"
-              >
-                {/* Treatment Card */}
-                <div className="pointer-events-auto w-full max-w-[400px] rounded-[24px] border border-white/15 bg-[#0a0a0a]/88 p-4 text-[#f7f5f0] shadow-2xl backdrop-blur-xl sm:p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold tracking-[0.2em] text-[#a8dccf] uppercase">
-                      {activeHotspot.counter}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => cycleHotspot(-1)}
-                        aria-label="Previous body area"
-                        className="grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-white/5 text-white transition-colors hover:bg-[#a8dccf] hover:text-[#0a0a0a]"
-                      >
-                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => cycleHotspot(1)}
-                        aria-label="Next body area"
-                        className="grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-white/5 text-white transition-colors hover:bg-[#a8dccf] hover:text-[#0a0a0a]"
-                      >
-                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div
-                    role="tablist"
-                    aria-label="Body treatment areas"
-                    className="mt-3 grid grid-cols-4 gap-1 rounded-full bg-white/8 p-1"
-                  >
-                    {HERO_HOTSPOTS.map((spot) => {
-                      const isActive = spot.id === activeHotspot.id;
-                      return (
-                        <button
-                          key={spot.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={isActive}
-                          onClick={() => selectHotspot(spot)}
-                          className={`min-h-[36px] rounded-full px-2 text-[11px] font-bold transition-colors ${
-                            isActive
-                              ? "bg-[#a8dccf] text-[#0a0a0a]"
-                              : "text-white/75 hover:text-white"
-                          }`}
-                        >
-                          {spot.area}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeHotspot.id}
-                      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                      transition={{ duration: 0.2 }}
-                      className="mt-3.5"
-                    >
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h2 className="display text-xl font-bold text-white sm:text-2xl">
-                          {activeHotspot.area}
-                        </h2>
-                        <span className="text-[11px] font-semibold text-[#a8dccf]">
-                          {activeHotspot.title}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-white/75 sm:text-sm">
-                        {activeHotspot.treatment}
-                      </p>
-                    </motion.div>
-                  </AnimatePresence>
-
-                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-3.5">
-                    <button
-                      type="button"
-                      onClick={() => onBookArea(activeHotspot.area)}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#0f5c5a] px-5 text-xs font-bold text-[#f7f5f0] transition-colors hover:bg-[#a8dccf] hover:text-[#0a0a0a] sm:text-sm"
-                    >
-                      <span>Book {activeHotspot.area}</span>
-                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <span className="text-right text-[11px] font-medium text-white/55">
-                      {CLINIC_INFO.address}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Right HUD aligned cleanly at bottom-right */}
-                <div className="hidden items-center gap-4 rounded-full border border-white/10 bg-[#0a0a0a]/75 py-2 pr-2 pl-5 backdrop-blur-md lg:flex">
-                  <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-white/70 uppercase">
-                    <RotateCw className="spin-slow h-4 w-4 text-[#a8dccf]" aria-hidden="true" />
-                    <span>{modelFailed ? "Tap a pin" : "Drag to spin · Tap a dot"}</span>
-                  </div>
-                  <a
-                    href="#about"
-                    aria-label="Scroll down to About"
-                    className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-[#a8dccf] text-[#0a0a0a] transition-transform hover:translate-y-0.5"
-                  >
-                    <ArrowDown className="h-5 w-5 animate-bounce motion-reduce:animate-none" aria-hidden="true" />
-                  </a>
-                </div>
-              </motion.div>
-            )}
-
-          {/* End-of-Hero Closing Statement */}
-          {!shouldReduceMotion && (
-            <motion.div
-              style={{ opacity: endOpacity, y: endY }}
-              className="pointer-events-none absolute inset-x-0 bottom-[7%] z-20 px-6 text-center"
+          {/* Bottom-left: the one call to action */}
+          <motion.div
+            style={reducedMotion ? undefined : { opacity: uiOpacity, y: uiY }}
+            className="absolute bottom-5 left-5 z-20 md:bottom-8 md:left-10"
+          >
+            <motion.button
+              type="button"
+              onClick={onBook}
+              initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, delay: 0.8, ease: EASE }}
+              className="group inline-flex min-h-[48px] items-center gap-3 rounded-full bg-[#0f5c5a] pr-1.5 pl-5 text-sm font-bold text-[#f7f5f0] transition-colors duration-300 hover:bg-[#a8dccf] hover:text-[#0a0a0a] md:min-h-[52px] md:pl-6"
             >
-              <p className="display mx-auto max-w-3xl text-3xl font-extrabold text-[#f7f5f0] sm:text-5xl">
-                Hands-on <span className="text-[#a8dccf]">assessment.</span>{" "}
-                Guided to{" "}
-                <span className="inline-block rounded-full bg-[#0f5c5a] px-4 py-1 whitespace-nowrap text-[#a8dccf]">
-                  keep moving.
-                </span>
-              </p>
-            </motion.div>
-          )}
+              <span className="hidden sm:inline">Book an assessment</span>
+              <span className="sm:hidden">Book</span>
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-[#a8dccf] text-[#0a0a0a] transition-transform duration-500 ease-[var(--ease-soft)] group-hover:rotate-45 group-hover:bg-[#0a0a0a] group-hover:text-[#a8dccf] md:h-10 md:w-10">
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </span>
+            </motion.button>
+          </motion.div>
+
+          {/* Bottom-right: short tagline */}
+          <motion.div
+            style={reducedMotion ? undefined : { opacity: uiOpacity, y: uiY }}
+            className="absolute right-5 bottom-6 z-20 hidden text-right sm:block md:right-10 md:bottom-9"
+          >
+            <motion.p
+              initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, delay: 0.9, ease: EASE }}
+              className="max-w-[150px] text-xs leading-snug font-semibold text-white/70 sm:max-w-[240px] md:text-sm"
+            >
+              Robotic & neuro rehabilitation,{" "}
+              <span className="text-[#a8dccf]">guided by human hands.</span>
+            </motion.p>
+          </motion.div>
+
+          {/* Scroll button sitting in the bottom bump */}
+          <button
+            type="button"
+            onClick={onScrollNext}
+            aria-label="Scroll down to About"
+            className="absolute bottom-1.5 left-1/2 z-40 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full bg-[#0a0a0a] text-[#a8dccf] transition-transform hover:translate-y-0.5 md:bottom-2 md:h-12 md:w-12"
+          >
+            <ArrowDown className="h-5 w-5 animate-bounce motion-reduce:animate-none" aria-hidden="true" />
+          </button>
         </motion.div>
       </div>
     </section>

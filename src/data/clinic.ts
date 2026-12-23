@@ -1,24 +1,14 @@
 export type CareMode = "Clinic" | "Home" | "Online";
 
-export interface BodyHotspot {
-  id: string;
-  counter: string;
-  area: string;
-  title: string;
-  treatment: string;
-  focusPoints: string[];
-  /** Position in 3D scene space (after model centering & facing rotation) */
-  position: [number, number, number];
-  /** Preferred camera azimuth angle (radians) so the area faces the viewer cleanly */
-  targetAzimuth: number;
-}
-
 export interface ServiceItem {
   id: string;
   title: string;
+  tag: string;
   summary: string;
   image: string;
   imageAlt: string;
+  /** CSS object-position so the subject stays framed inside the card */
+  imagePosition?: string;
   modes: Record<CareMode, string>;
 }
 
@@ -34,14 +24,46 @@ export interface FaqItem {
   answer: string;
 }
 
+export interface NeuroStage {
+  id: string;
+  kicker: string;
+  title: string;
+  body: string;
+  metric: string;
+  metricLabel: string;
+}
+
+export interface TechnologyItem {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  image: string;
+  imageAlt: string;
+  /** "contain" keeps the whole device/labels visible; "cover" fills the frame. */
+  fit: "contain" | "cover";
+  /** Panel colour behind the image (matches the photo's own background). */
+  surface: string;
+  specs: { label: string; value: string }[];
+}
+
+export interface ConditionItem {
+  id: string;
+  name: string;
+  group: "Neurological" | "Spinal" | "Paediatric" | "Orthopaedic";
+  detail: string;
+}
+
 export const CLINIC_INFO = {
   name: "MotionCare",
+  tagline: "Robotic & Neuro Rehabilitation Centre",
   physio: {
-    name: "Demo Physiotherapist",
-    qualification: "BPT (demo)",
+    name: "Demo Neuro-Physiotherapist",
+    qualification: "MPT Neuro (demo)",
     registration: "DEMO-REG-0000",
-    years: "5+ (demo)",
-    placeholderLine: "Demo Physiotherapist · BPT (demo) · Reg. DEMO-REG-0000",
+    years: "10+ (demo)",
+    placeholderLine:
+      "Demo Neuro-Physiotherapist · MPT Neuro (demo) · Reg. DEMO-REG-0000",
   },
   address: "Demo Address, New Delhi, India",
   phone: "+91 00000 00000",
@@ -49,86 +71,21 @@ export const CLINIC_INFO = {
   email: "clinic@example.com",
   contactDetails: "+91 00000 00000 · clinic@example.com",
   hours: "Monday–Saturday, 9:00 AM–6:00 PM",
-  feePlaceholder: "₹800 (demo)",
-  durationPlaceholder: "45 minutes",
+  feePlaceholder: "₹1,500 (demo)",
+  durationPlaceholder: "60 minutes",
 } as const;
 
-export const HERO_HOTSPOTS: BodyHotspot[] = [
-  {
-    id: "neck",
-    counter: "area 01 / 04",
-    area: "Neck",
-    title: "Cervical spine & upper trapezius",
-    treatment:
-      "Gentle cervical joint mobilisation, deep neck flexor endurance training, and practical workstation ergonomics to ease stiffness and support comfortable head movement.",
-    focusPoints: [
-      "Cervical range-of-motion check",
-      "Postural load pacing",
-      "Guided home mobility drills",
-    ],
-    position: [0, 0.35, 0.056],
-    targetAzimuth: 0.18,
-  },
-  {
-    id: "shoulder",
-    counter: "area 02 / 04",
-    area: "Shoulder",
-    title: "Rotator cuff & scapular mechanics",
-    treatment:
-      "Scapular control assessment, graded tendon and cuff loading, and thoracic mobility work to help restore comfortable overhead reach and daily lifting.",
-    focusPoints: [
-      "Rotator cuff strength testing",
-      "Thoracic & scapular cueing",
-      "Progressive resistance plan",
-    ],
-    position: [0.132, 0.272, 0.01],
-    targetAzimuth: 0.45,
-  },
-  {
-    id: "lower-back",
-    counter: "area 03 / 04",
-    area: "Lower Back",
-    title: "Lumbar spine & hip support",
-    treatment:
-      "Detailed lumbar movement screening, graded trunk and hip strengthening, and activity pacing designed to build movement confidence during sitting, walking, and lifting.",
-    focusPoints: [
-      "Lumbar & hip mobility screen",
-      "Graded core stability work",
-      "Flare-up self-management plan",
-    ],
-    position: [0, 0.06, -0.086],
-    targetAzimuth: 3.1,
-  },
-  {
-    id: "knee",
-    counter: "area 04 / 04",
-    area: "Knee",
-    title: "Joint stability & lower-limb load",
-    treatment:
-      "Quadriceps, hamstring, and hip-control conditioning paired with gait and stair-load progressions to support steadier walking and structured return to activity.",
-    focusPoints: [
-      "Single-leg balance & tracking",
-      "Targeted strength progressions",
-      "Load-management guidance",
-    ],
-    position: [0.068, -0.23, 0.028],
-    targetAzimuth: 0.25,
-  },
-];
-
 export const MARQUEE_PHRASE =
-  "home visits • one-to-one sessions • exercise plans";
-
-export const ABOUT_STATEMENT = `Movement should feel steady, clear, and yours again. Every session at ${CLINIC_INFO.name} pairs unhurried one-to-one assessment with practical exercise plans tailored to your routine—in clinic, at home, or online.`;
+  "robotic gait training • neuro rehabilitation • measurable progress • tele-rehab at home";
 
 export const ABOUT_COUNTERS = [
   {
-    id: "ratio",
-    numericValue: 1,
-    displayFormat: "1:1",
+    id: "robotics",
+    numericValue: 6,
+    displayFormat: "06",
     isPlaceholder: false,
-    label: "Dedicated one-to-one sessions",
-    detail: "Unrushed time directly with your physiotherapist.",
+    label: "Robotic & sensor-led therapies",
+    detail: "Gait, wearable exoskeleton, arm, hand, balance, and tele-rehab.",
   },
   {
     id: "steps",
@@ -136,7 +93,7 @@ export const ABOUT_COUNTERS = [
     displayFormat: "04",
     isPlaceholder: false,
     label: "Structured care stages",
-    detail: "Assess, Plan, Treat, and Keep moving.",
+    detail: "Assess, Plan, Train, and Track & transition.",
   },
   {
     id: "modes",
@@ -144,97 +101,257 @@ export const ABOUT_COUNTERS = [
     displayFormat: "03",
     isPlaceholder: false,
     label: "Flexible delivery modes",
-    detail: "Clinic visits, home visits, or online video.",
+    detail: "Robotic clinic sessions, home visits, and guided tele-rehab.",
   },
   {
     id: "experience",
     numericValue: null,
     displayFormat: CLINIC_INFO.physio.years,
     isPlaceholder: true,
-    label: "Clinical experience",
+    label: "Years of neuro-rehab experience",
     detail: `Led by ${CLINIC_INFO.physio.name}, ${CLINIC_INFO.physio.qualification}.`,
   },
 ] as const;
 
+export const NEURO_STAGES: NeuroStage[] = [
+  {
+    id: "repetition",
+    kicker: "01 — repetition",
+    title: "Hundreds of precise repetitions.",
+    body: "The nervous system relearns movement through practice. Robotic assistance lets you complete far more guided, high-quality repetitions in a session than is possible by hand alone—without exhausting you or your therapist.",
+    metric: "1,000+",
+    metricLabel: "assisted steps possible in one gait session",
+  },
+  {
+    id: "feedback",
+    kicker: "02 — feedback",
+    title: "Every movement, measured.",
+    body: "Sensors track joint angles, force, symmetry, and timing in real time. You see your effort on screen as it happens, and your therapist adjusts assistance the moment you are ready for more.",
+    metric: "Live",
+    metricLabel: "joint, force & symmetry data on screen",
+  },
+  {
+    id: "plasticity",
+    kicker: "03 — neuroplasticity",
+    title: "New pathways, steadily wired.",
+    body: "Consistent, meaningful practice encourages the brain and spinal cord to strengthen surviving connections and form new ones—turning assisted movement into movement you own again.",
+    metric: "1:1",
+    metricLabel: "therapist-led plans built around daily independence",
+  },
+];
+
 export const SERVICES: ServiceItem[] = [
   {
-    id: "back-neck-pain",
-    title: "Back and neck pain",
+    id: "robotic-gait",
+    title: "Robotic gait training",
+    tag: "Lower limb",
     summary:
-      "Thorough spinal assessment, hands-on mobilisation where appropriate, and graded movement plans for persistent stiffness, desk strain, or recurring aches.",
-    image: "/service/Teal Highlight on Lower Back.png",
-    imageAlt: "Physiotherapy illustration highlighting the lower back area",
-    modes: {
-      Clinic: `In-clinic assessment & hands-on care at ${CLINIC_INFO.address} · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
-      Home: `Home ergonomic review & guided spinal mobility in your space · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
-      Online: `Live posture & movement screen with custom video exercise plan · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
-    },
-  },
-  {
-    id: "sports-injury",
-    title: "Sports injury",
-    summary:
-      "Load assessment, progressive tissue conditioning, and return-to-training milestones for sprains, strains, tendon overload, and joint soreness.",
-    image: "/service/Focused Lunge with Teal Highlight.png",
+      "Body-weight-supported exoskeleton walking on a treadmill with live step-length, cadence, and symmetry analysis to rebuild a natural walking pattern.",
+    image: "/images/gait-exoskeleton.webp",
     imageAlt:
-      "Athlete performing a controlled lunge with teal highlight on the hip and thigh",
+      "Patient walking on a treadmill inside a robotic exoskeleton gait trainer with a step analysis screen",
+    imagePosition: "50% 22%",
     modes: {
-      Clinic: `In-clinic strength testing & rehab progressions at ${CLINIC_INFO.address} · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
-      Home: `Home-based strength and movement retraining · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
-      Online: `Remote training load review & progressive exercise programming · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Clinic: `Robot-assisted treadmill gait sessions at ${CLINIC_INFO.address} · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Home: `Home walking programme & carer training between robotic sessions · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Online: `Video gait review & progression of your home walking plan · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
     },
   },
   {
-    id: "post-surgery-rehab",
-    title: "Post-surgery rehab",
+    id: "wearable-exoskeleton",
+    title: "Wearable exoskeleton",
+    tag: "Mobility",
     summary:
-      "Structured, surgeon-aligned milestones for range of motion, swelling management, gait retraining, and strength rebuilding after orthopaedic procedures.",
-    image: "/service/Teal Knee Glow Stretch Pose.png",
-    imageAlt: "Single-leg balance and knee flexion exercise with teal highlight",
+      "Over-ground walking in a powered wearable exoskeleton for spinal cord injury and severe weakness—standing tall and stepping with guided support.",
+    image: "/images/wearable-exoskeleton.webp",
+    imageAlt:
+      "Young man walking with crutches while wearing a powered lower-limb exoskeleton",
+    imagePosition: "50% 18%",
     modes: {
-      Clinic: `Supervised milestone progressions at ${CLINIC_INFO.address} · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
-      Home: `Early post-operative home visits for safe mobility & transfers · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
-      Online: `Guided check-ins and exercise progression updates from home · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Clinic: `Supervised over-ground exoskeleton walking at ${CLINIC_INFO.address} · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Home: `Home standing, transfer & mobility practice with your carer · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Online: `Remote check-ins to adjust standing & strength routines · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
     },
   },
   {
-    id: "stroke-rehab",
-    title: "Stroke rehab",
+    id: "upper-limb-robotics",
+    title: "Upper-limb robotics",
+    tag: "Arm",
     summary:
-      "Patient, goal-oriented neurological physiotherapy focused on balance, gait quality, upper-limb functional practice, and daily independence.",
-    image: "/service/Posture Alignment Portrait with Cyan Spine Guide.png",
-    imageAlt: "Standing posture alignment guide with cyan midline marker",
+      "An assist-as-needed robotic arm turns shoulder and elbow exercises into interactive reaching games, scoring every target you hit.",
+    image: "/images/robotic-arm.webp",
+    imageAlt:
+      "Woman seated at a robotic arm rehabilitation device playing a reaching game on screen",
+    imagePosition: "40% 40%",
     modes: {
-      Clinic: `Accessible clinic neurological rehab sessions at ${CLINIC_INFO.address} · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
-      Home: `Familiar-environment gait, balance & functional task practice · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
-      Online: `Carer-supported home exercise coaching via video · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Clinic: `Gamified robotic arm sessions at ${CLINIC_INFO.address} · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Home: `Functional reach & daily-task practice in your own space · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Online: `Sensor-guided arm exercise coaching via video · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
     },
   },
   {
-    id: "elderly-mobility",
-    title: "Elderly mobility",
+    id: "robotic-hand",
+    title: "Robotic hand & glove",
+    tag: "Hand",
     summary:
-      "Gentle strength, sit-to-stand confidence, balance retraining, and walking-aid guidance to support safe, independent movement at home and outdoors.",
-    image: "/service/Serene Studio Portrait with White Chair.png",
-    imageAlt: "Supported standing balance exercise beside a white chair",
+      "A soft robotic glove supports finger flexion and extension so you can practise grip, pinch, and release with feedback on every squeeze.",
+    image: "/images/robotic-glove.webp",
+    imageAlt: "Soft robotic rehabilitation glove gripping a teal therapy ball",
+    imagePosition: "45% 45%",
     modes: {
-      Clinic: `Unhurried balance & lower-limb strength sessions at ${CLINIC_INFO.address} · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
-      Home: `In-home falls-prevention & mobility practice with room review · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
-      Online: `Seated & supported mobility sessions with family guidance · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Clinic: `Robotic glove grip & dexterity training at ${CLINIC_INFO.address} · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Home: `Fine-motor & self-care task practice at home · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Online: `Guided hand programme with progress tracking · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
     },
   },
   {
-    id: "home-physiotherapy",
-    title: "Home physiotherapy",
+    id: "balance-system",
+    title: "Balance & falls prevention",
+    tag: "Balance",
     summary:
-      "One-to-one physiotherapy brought directly to your doorstep when travel is difficult, energy is limited, or recovery works best in your own space.",
-    image: "/service/Man Soothing Shoulder Pain.png",
-    imageAlt: "Man gently holding neck and shoulder area with teal highlight",
+      "A sensor-equipped balance platform with interactive visual games retrains weight shifting, reaction time, and steadiness in standing.",
+    image: "/images/balance-system.webp",
+    imageAlt:
+      "Senior woman standing on an illuminated balance platform holding rails while watching a balance game",
+    imagePosition: "40% 30%",
     modes: {
-      Clinic: `Switch seamlessly to clinic follow-ups at ${CLINIC_INFO.address} when ready · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
-      Home: `Physiotherapist travels to you with portable assessment tools · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
-      Online: `Between-visit video check-ins to adjust your home programme · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Clinic: `Interactive balance platform sessions at ${CLINIC_INFO.address} · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Home: `In-home falls-risk review & balance practice · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Online: `Seated & supported balance sessions with family guidance · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
     },
+  },
+  {
+    id: "tele-rehab",
+    title: "Tele-rehab at home",
+    tag: "Remote",
+    summary:
+      "Wearable motion sensors and live video sessions keep therapy going between clinic visits, with a progress dashboard you and your family can follow.",
+    image: "/images/tele-rehab.webp",
+    imageAlt:
+      "Older man wearing an arm sensor following a physiotherapist on a tablet video call with a progress dashboard",
+    imagePosition: "35% 50%",
+    modes: {
+      Clinic: `Start in clinic, then continue remotely at ${CLINIC_INFO.address} · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Home: `Sensor set-up & first session in your home · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+      Online: `Live video therapy with sensor-tracked progress · ${CLINIC_INFO.durationPlaceholder} · ${CLINIC_INFO.feePlaceholder}`,
+    },
+  },
+];
+
+export const TECHNOLOGY: TechnologyItem[] = [
+  {
+    id: "gait-trainer",
+    name: "Treadmill gait trainer",
+    category: "Body-weight supported walking",
+    description:
+      "An overhead harness and robotic leg orthoses guide hips and knees through a natural stepping pattern while your therapist adjusts support, speed, and guidance force step by step.",
+    image: "/images/gait-trainer-cutout.webp",
+    imageAlt:
+      "Therapist guiding a patient walking in a robotic treadmill gait trainer with monitor",
+    fit: "contain",
+    surface: "#101615",
+    specs: [
+      { label: "Support", value: "Adjustable body-weight unloading" },
+      { label: "Feedback", value: "Real-time gait parameters" },
+      { label: "Best for", value: "Stroke, SCI, TBI, CP" },
+    ],
+  },
+  {
+    id: "sensor-training",
+    name: "Wearable sensor training",
+    category: "Self-initiated, active practice",
+    description:
+      "Small motion sensors on the arm and chest plus a hand module turn everyday movements into on-screen tasks, giving augmented feedback so you practise actively—not passively.",
+    image: "/images/sensor-training.webp",
+    imageAlt:
+      "Man using a hand module and arm motion sensors connected to a laptop for upper-limb training",
+    fit: "cover",
+    surface: "#101615",
+    specs: [
+      { label: "Sensors", value: "Arm, chest & hand module" },
+      { label: "Feedback", value: "Augmented performance display" },
+      { label: "Use", value: "Clinic & home" },
+    ],
+  },
+  {
+    id: "arm-exoskeleton",
+    name: "Arm exoskeleton",
+    category: "Weight-supported reaching",
+    description:
+      "An arm exoskeleton offsets the weight of your limb so even small amounts of active movement count, letting you explore reach and grasp inside a large, safe workspace.",
+    image: "/images/arm-therapy-session.webp",
+    imageAlt:
+      "Smiling patient using an arm exoskeleton rehabilitation device with a therapist beside her",
+    fit: "cover",
+    surface: "#101615",
+    specs: [
+      { label: "Support", value: "Adjustable arm weight relief" },
+      { label: "Range", value: "3D functional workspace" },
+      { label: "Best for", value: "Early & chronic arm recovery" },
+    ],
+  },
+];
+
+export const CONDITIONS: ConditionItem[] = [
+  {
+    id: "stroke",
+    name: "Stroke",
+    group: "Neurological",
+    detail: "Walking, arm & hand recovery after ischaemic or haemorrhagic stroke.",
+  },
+  {
+    id: "sci",
+    name: "Spinal cord injury",
+    group: "Spinal",
+    detail: "Standing, stepping, trunk control & transfer training.",
+  },
+  {
+    id: "tbi",
+    name: "Traumatic brain injury",
+    group: "Neurological",
+    detail: "Balance, coordination & dual-task retraining.",
+  },
+  {
+    id: "parkinsons",
+    name: "Parkinson's disease",
+    group: "Neurological",
+    detail: "Gait rhythm, freezing strategies & falls prevention.",
+  },
+  {
+    id: "ms",
+    name: "Multiple sclerosis",
+    group: "Neurological",
+    detail: "Fatigue-aware strength, balance & walking endurance.",
+  },
+  {
+    id: "cp",
+    name: "Cerebral palsy",
+    group: "Paediatric",
+    detail: "Playful, game-based gait & upper-limb practice.",
+  },
+  {
+    id: "gbs",
+    name: "Guillain-Barré syndrome",
+    group: "Neurological",
+    detail: "Graded recovery of strength, standing & walking.",
+  },
+  {
+    id: "neuropathy",
+    name: "Peripheral neuropathy",
+    group: "Neurological",
+    detail: "Sensory-balance training & safe mobility.",
+  },
+  {
+    id: "ortho",
+    name: "Post-surgery & joint replacement",
+    group: "Orthopaedic",
+    detail: "Early, supported walking & range of motion.",
+  },
+  {
+    id: "elderly",
+    name: "Age-related mobility loss",
+    group: "Orthopaedic",
+    detail: "Balance, strength & confidence for independent living.",
   },
 ];
 
@@ -243,76 +360,68 @@ export const TREATMENT_STEPS: TreatmentStep[] = [
     number: "01",
     title: "Assess",
     description:
-      "We listen to your history, check joint range, strength, and movement patterns, and identify what is driving your discomfort or limitation.",
+      "A detailed neurological examination, standardised outcome measures, and sensor-based gait or arm analysis give us a clear, measurable baseline.",
   },
   {
     number: "02",
     title: "Plan",
     description:
-      "Together we agree on realistic short-term milestones, session frequency, and whether clinic, home, or online care fits your week best.",
+      "Together we set realistic goals around daily life—walking to the shop, dressing, returning to work—and choose the right mix of robotic and hands-on therapy.",
   },
   {
     number: "03",
-    title: "Treat",
+    title: "Train",
     description:
-      "Focused one-to-one sessions combining hands-on manual therapy where helpful, guided movement retraining, and progressive loading.",
+      "Intensive, high-repetition robotic sessions combined with one-to-one neuro-physiotherapy, with assistance reduced as your own control returns.",
   },
   {
     number: "04",
-    title: "Keep moving",
+    title: "Track",
     description:
-      "You leave with a clear, written exercise plan and pacing guidance so progress continues steadily between appointments.",
+      "Regular re-assessments show your progress in numbers, and tele-rehab with wearable sensors keeps you moving between clinic visits.",
   },
 ];
 
 export const FAQS: FaqItem[] = [
   {
-    id: "first-visit",
-    question: "What happens during my first physiotherapy session?",
+    id: "who-for",
+    question: "Who can benefit from robotic rehabilitation?",
     answer:
-      "Your first visit starts with a thorough conversation about your symptoms, medical history, and daily goals, followed by a physical movement assessment. You will receive a clear explanation of our findings, initial treatment, and a tailored starter exercise plan.",
+      "Robotic therapy supports people recovering from stroke, spinal cord injury, traumatic brain injury, Parkinson's disease, multiple sclerosis, cerebral palsy, and other neurological or orthopaedic conditions. Your first assessment confirms whether it is suitable for you and which devices fit your goals.",
   },
   {
-    id: "referral",
-    question: "Do I need a doctor's referral before booking?",
+    id: "replace-therapist",
+    question: "Does the robot replace my physiotherapist?",
     answer:
-      "In most cases you can book directly without a referral. If you have recent imaging reports, surgical discharge notes, or medication lists, please bring them along—and we will gladly coordinate with your doctor whenever helpful.",
+      "No. Every session is led one-to-one by a neuro-physiotherapist. The robotics allow more repetitions and precise measurement, while your therapist sets assistance levels, corrects movement quality, and combines hands-on techniques.",
+  },
+  {
+    id: "safe",
+    question: "Is robotic therapy safe?",
+    answer:
+      "Devices are set up for your height, weight, and joint range, with harness support, emergency stops, and continuous supervision. We screen for medical precautions before your first session and adjust intensity as you progress.",
+  },
+  {
+    id: "sessions",
+    question: "How many sessions will I need?",
+    answer:
+      "It depends on your condition, time since injury, and goals. Many programmes run several sessions a week over a number of weeks, with re-assessments so you can see your progress in numbers before deciding next steps.",
   },
   {
     id: "hours-fees",
-    question: "What are your clinic hours and session fees?",
-    answer: `The clinic is open ${CLINIC_INFO.hours}. Standard sessions run for ${CLINIC_INFO.durationPlaceholder} with demo fees listed at ${CLINIC_INFO.feePlaceholder}. Exact availability and mode pricing for clinic, home, and online appointments are confirmed before you book.`,
+    question: "What are your hours and session fees?",
+    answer: `The centre is open ${CLINIC_INFO.hours}. Standard sessions run for ${CLINIC_INFO.durationPlaceholder} with demo fees listed at ${CLINIC_INFO.feePlaceholder}. Exact pricing for robotic, home, and tele-rehab sessions is confirmed before you book.`,
   },
   {
-    id: "home-visits",
-    question: "How do home physiotherapy visits work?",
+    id: "what-to-bring",
+    question: "What should I bring to my first visit?",
     answer:
-      "Your physiotherapist travels to your address within our local service area bringing essential assessment equipment. Home visits are ideal after surgery, for elderly mobility support, neurological rehab, or whenever travelling to the clinic is impractical.",
-  },
-  {
-    id: "online-sessions",
-    question: "How effective are online physiotherapy consultations?",
-    answer:
-      "Online sessions work well for movement coaching, posture and workstation reviews, progressive exercise updates, and flare-up guidance. You only need a quiet space with enough room for your camera to see you standing or seated.",
-  },
-  {
-    id: "what-to-wear",
-    question: "What should I wear and bring to an appointment?",
-    answer:
-      "Wear comfortable, loose-fitting clothing that allows the area being assessed (such as your neck, shoulder, back, or knee) to move freely. Bring any relevant scan reports, surgical notes, or footwear you regularly exercise in.",
+      "Bring any discharge summaries, scan reports, medication lists, and walking aids or orthoses you use. Wear comfortable clothing and supportive closed shoes, and feel free to bring a family member or carer.",
   },
 ];
 
 export const PAIN_AREA_OPTIONS = [
-  "Neck",
-  "Shoulder",
-  "Lower Back",
-  "Knee",
-  "Back and neck pain",
-  "Sports injury",
-  "Post-surgery rehab",
-  "Stroke rehab",
-  "Elderly mobility",
-  "Home physiotherapy",
+  ...SERVICES.map((s) => s.title),
+  ...CONDITIONS.map((c) => c.name),
   "Other",
 ] as const;
